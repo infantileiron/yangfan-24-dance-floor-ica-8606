@@ -125,6 +125,79 @@
     "key": "peak",
     "label": "峰值强度"
   },
+  "evaluation": {
+    "label": "解混模型盲测",
+    "roles": [
+      "训练",
+      "盲测"
+    ],
+    "min_train_beats": 40,
+    "min_segment_beats": 6,
+    "max_blind_segments": 100,
+    "columns": [
+      {
+        "key": "segment_id",
+        "label": "采样段",
+        "type": "text"
+      },
+      {
+        "key": "sample_id",
+        "label": "样本编号",
+        "type": "text"
+      },
+      {
+        "key": "role",
+        "label": "用途",
+        "type": "text",
+        "choices": [
+          "训练",
+          "盲测"
+        ]
+      },
+      {
+        "key": "bridge_1",
+        "label": "传感头 1（mV）",
+        "type": "number",
+        "min": -30,
+        "max": 30
+      },
+      {
+        "key": "bridge_2",
+        "label": "传感头 2（mV）",
+        "type": "number",
+        "min": -30,
+        "max": 30
+      },
+      {
+        "key": "bridge_3",
+        "label": "传感头 3（mV）",
+        "type": "number",
+        "min": -30,
+        "max": 30
+      },
+      {
+        "key": "bridge_4",
+        "label": "传感头 4（mV）",
+        "type": "number",
+        "min": -30,
+        "max": 30
+      },
+      {
+        "key": "left_ref",
+        "label": "左参考压力",
+        "type": "number",
+        "min": -10,
+        "max": 10
+      },
+      {
+        "key": "right_ref",
+        "label": "右参考压力",
+        "type": "number",
+        "min": -10,
+        "max": 10
+      }
+    ]
+  },
   "verification": {
     "path": "/api/domain/sound-cues/{run_id}",
     "assertions": [

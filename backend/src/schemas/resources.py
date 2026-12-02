@@ -37,3 +37,35 @@ def review_view(review):
 
 def audit_view(event):
     return {"actor": event.actor, "action": event.action, "subject": event.subject, "created_at": utc(event.created_at)}
+
+
+def eval_upload_view(upload, segments=None):
+    item = {
+        "id": upload.id, "name": upload.name, "count": len(upload.rows),
+        "checksum": upload.checksum, "author": upload.author, "created_at": utc(upload.created_at),
+    }
+    if segments is not None:
+        item["segments"] = segments
+    return item
+
+
+def eval_batch_view(batch, done, total):
+    revealed = batch.status == "succeeded"
+    return {
+        "id": batch.id, "label": batch.label, "status": batch.status, "error": batch.error,
+        "models": batch.models, "actor": batch.actor, "revealed": revealed,
+        "progress": {"done": done, "total": total},
+        "decision": batch.outcome["decision"] if revealed and batch.outcome else None,
+        "created_at": utc(batch.created_at), "started_at": utc(batch.started_at),
+        "finished_at": utc(batch.finished_at),
+    }
+
+
+def eval_segment_view(segment, revealed):
+    item = {
+        "segment_key": segment.segment_key, "role": segment.role,
+        "beats": segment.beats, "status": segment.status,
+    }
+    if revealed:
+        item["result"] = segment.result
+    return item

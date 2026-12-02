@@ -20,6 +20,8 @@
 | 压力解混运行 | `POST /api/runs` 提交异步计算，`GET /api/runs/{id}` 读取状态、结果和指标 |
 | 左右区触发结果 | `GET /api/domain/sound-cues/{run_id}` 提供下游结构化数据，`GET /api/runs/{id}/csv` 导出明细 |
 | 音响 cue 通道表 | `POST /api/runs/{id}/review` 复核签发，`GET /api/runs/{id}/handoff.csv` 导出已签发项目 |
+| 盲测数据版本 | `POST /api/evaluations/uploads` 按内容哈希登记分段 CSV，`GET /api/evaluations/uploads/{id}` 查看分段概要 |
+| 解混模型盲测 | `POST /api/evaluations` 提交同批对比，`GET /api/evaluations/{id}` 读取进度与揭晓结果，`GET /api/evaluations/models` 列出可评模型 |
 | 审计 | `GET /api/audit` 读取导入、计算、签发、退回记录 |
 
 ## 模型与输入
@@ -42,6 +44,18 @@
 运行参数 `trigger_force` 默认 1.6，范围 0.25–6。对比去零后两区的压力强度，达到阈值即列入该通道。
 
 数据不足或输入口径不成立时，任务返回 `failed` 及诊断信息。演示使用固定种子；可用数据版本 SHA-256、运行参数与依赖版本复现。
+
+## 解混模型盲测
+
+在用模型与候选模型是否换版，由同一批盲测采样段裁决。排练压力数据常拆开上传，系统按 `segment_id` 归并多个数据版本；同一采样段的拍子不允许分到训练和盲测两边，同内容拍子自动去重，内容冲突即拒绝。
+
+- 提交批次时即钉死在用与候选两套模型（名称与参数），计算中途不可更改。
+- 逐段逐区（左/右）计算平均绝对误差；全部单元不增且至少一处下降才判定换版，否则保留在用模型。
+- 整批算完才公布结果；批次进行中接口只返回进度，看不到盲测段的压力垫读数与分段成绩。
+- 揭晓过的采样段永久退出选模型池；进行中的批次独占其盲测段，并发盲测不能占用同一采样段。
+- 中断后按原批续跑，已算完的段不重算；多次中断或拟合失败的批次标记 `failed` 并释放未揭晓的段。
+
+盲测上传 CSV 在运行数据字段基础上改用分段口径：`segment_id`（采样段）、`sample_id`、`role`（训练 / 盲测）、`bridge_1`–`bridge_4`、`left_ref`、`right_ref`（均必填）。每批至少 40 训练拍，每个盲测段至少 6 拍。已揭晓的段可作为训练拍继续使用，但不能再作盲测段。
 
 ## 启动
 
@@ -85,6 +99,7 @@ curl -fsS http://127.0.0.1:19503/api/auth/login \
 
 - 在容器内重播 seed，执行 `docker compose exec -T backend python -m scripts.seed_demo`。同内容只登记一次。
 - 本地开发可安装 `backend/requirements.txt`，进入 `backend/` 后为 API 与 worker 设置相同的数据库和 Redis 连接，再分别运行 `uvicorn src.main:app` 和 `python -m src.worker`。
+- 盲测流程的验收用例在 `backend/tests/`，进入 `backend/` 后运行 `python -m pytest`（使用临时 SQLite 与本地 Redis 配置，不影响命名卷）。
 - `backend/src/business` 存放数据生成、核心算法和业务交接，`models/routes/services` 管理存储、认证、任务和复核，`scripts/seed_demo.py` 与 `migrations` 负责初始化。
 - `BACKEND_PORT`、`DB_PORT` 控制本机端口，`SEED_DEMO` 控制启动演示数据，`DB_PASSWORD` 和 `JWT_SECRET` 配置连接与签名。部署时使用独立签名密钥及数据库密码，并关闭演示数据。
 - `Role`、`Stage`、`Decision` 位于 `src/constants/workflow.py`，用于 JWT、运行响应和复核接口。
